@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest an enhancement or new capability for Negar AI Studio
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: What capability would you like to add or improve?
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Use Case & Rationale
+      description: How does this improve workflows in Negar AI Studio?
+    validations:
+      required: true

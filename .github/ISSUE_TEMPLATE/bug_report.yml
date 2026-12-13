@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report an issue or unexpected behavior in Negar AI Studio
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please do **not** include any API keys, tokens, or personal `.env` files.
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: Clear description of what happened vs. what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open view '...'
+        2. Click '...'
+        3. Observe error
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "e.g., Node 22.14, Chrome 131, Windows/macOS/Linux"
+    validations:
+      required: false
