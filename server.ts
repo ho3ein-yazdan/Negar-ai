@@ -6,6 +6,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI, Modality, ThinkingLevel, Type, LiveServerMessage } from '@google/genai';
+import { isSafeExternalUrl, isGoogleMediaHost, isSafeInteractionId } from './src/services/urlSafety';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,16 +14,26 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
+class BadRequestError extends Error {
+  status = 400;
+}
+
 // Module-scope Gemini SDK clients
 const commonHeaders = { 'User-Agent': 'negar-ai-studio/1.0.0' };
 
-function createAiClient(baseUrl?: string) {
+function createAiClient(baseUrl?: unknown) {
   const apiKey = process.env.GEMINI_API_KEY || '';
   const httpOptions: { headers: Record<string, string>; baseUrl?: string } = {
     headers: { ...commonHeaders },
   };
-  if (baseUrl && baseUrl.startsWith('http') && !baseUrl.includes('generativelanguage.googleapis.com')) {
-    httpOptions.baseUrl = baseUrl.replace(/\/+$/, '');
+  if (baseUrl !== undefined && baseUrl !== null && String(baseUrl).trim() !== '') {
+    if (typeof baseUrl !== 'string' || !isSafeExternalUrl(baseUrl)) {
+      throw new BadRequestError('آدرس Base URL یا پروکسی نامعتبر است.');
+    }
+    const clean = baseUrl.trim().replace(/\/+$/, '');
+    if (!clean.includes('generativelanguage.googleapis.com')) {
+      httpOptions.baseUrl = clean;
+    }
   }
   return new GoogleGenAI({ apiKey, httpOptions });
 }
@@ -46,6 +57,9 @@ const liveAi = new GoogleGenAI({
 
 // Helper: normalize Gemini API errors into readable Persian + English guidance
 function formatServerError(err: unknown): { status: number; message: string } {
+  if (err instanceof BadRequestError) {
+    return { status: 400, message: err.message };
+  }
   const raw = err instanceof Error ? err.message : String(err || 'Unknown server error');
   const lower = raw.toLowerCase();
   if (lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('api key not valid') || raw.includes('403')) {
@@ -154,34 +168,15 @@ function extractInteractionOutput(interaction: any) {
   };
 }
 
-// Validate external proxy URLs to prevent SSRF to internal networks
-function isSafeExternalUrl(rawUrl: string): boolean {
-  try {
-    const u = new URL(rawUrl);
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
-    const host = u.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '0.0.0.0' ||
-      host === '::1' ||
-      host.startsWith('169.254.') ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      host.endsWith('.internal') ||
-      host.endsWith('.local')
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function startServer() {
+export async function createStudioServer(options: { enableVite?: boolean } = {}) {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    next();
+  });
   app.use(express.json({ limit: '50mb' }));
 
   // 1. Health check
@@ -208,6 +203,11 @@ async function startServer() {
       thinkingLevel,
     } = req.body || {};
 
+    if (typeof text !== 'string' || !Array.isArray(history) || !Array.isArray(attachments)) {
+      res.status(400).json({ error: 'ورودی گفت‌وگو نامعتبر است.' });
+      return;
+    }
+
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -226,15 +226,15 @@ async function startServer() {
           sendEvent({ type: 'error', message: 'آدرس Base URL ارائه‌دهنده نامعتبر است.' });
           return res.end();
         }
-        const endpoint = `${String(baseUrl).replace(/\/+$/, '')}/chat/completions`;
+        const endpoint = `${String(baseUrl).trim().replace(/\/+$/, '')}/chat/completions`;
         const messages: any[] = [];
-        if (systemInstruction) {
+        if (typeof systemInstruction === 'string' && systemInstruction) {
           messages.push({ role: 'system', content: systemInstruction });
         }
         for (const msg of history.slice(-14)) {
           messages.push({
-            role: msg.role === 'assistant' ? 'assistant' : 'user',
-            content: msg.text || '',
+            role: msg?.role === 'assistant' ? 'assistant' : 'user',
+            content: typeof msg?.text === 'string' ? msg.text : '',
           });
         }
         const userParts: any[] = [];
@@ -467,8 +467,8 @@ async function startServer() {
       referenceImage,
     } = req.body || {};
 
-    if (!prompt.trim()) {
-      return res.status(400).json({ error: 'پرامپت تصویر نمی‌تواند خالی باشد.' });
+    if (typeof prompt !== 'string' || !prompt.trim()) {
+      return res.status(400).json({ error: 'پرامپت تصویر نمی‌تواند خالی یا نامعتبر باشد.' });
     }
 
     try {
@@ -629,8 +629,8 @@ async function startServer() {
       previousInteractionId,
     } = req.body || {};
 
-    if (!prompt.trim() && !previousInteractionId) {
-      return res.status(400).json({ error: 'پرامپت ویدیو نمی‌تواند خالی باشد.' });
+    if (typeof prompt !== 'string' || (!prompt.trim() && (typeof previousInteractionId !== 'string' || !previousInteractionId))) {
+      return res.status(400).json({ error: 'پرامپت ویدیو نمی‌تواند خالی یا نامعتبر باشد.' });
     }
 
     try {
@@ -687,13 +687,13 @@ async function startServer() {
   // 6. Poll Interaction Status & Decode Video/Image cleanly
   app.get('/api/interactions/:id', async (req: Request, res: Response) => {
     const id = req.params.id;
-    if (!id) return res.status(400).json({ error: 'Missing interaction ID' });
+    if (!isSafeInteractionId(id)) return res.status(400).json({ error: 'Invalid interaction ID' });
     try {
       const interaction = await (ai.interactions as any).get(id);
       const extracted = extractInteractionOutput(interaction);
 
       // If video returned as Google File URI, fetch binary server-side with GEMINI_API_KEY
-      if (extracted.video?.uri && !extracted.video.dataUrl) {
+      if (extracted.video?.uri && !extracted.video.dataUrl && isGoogleMediaHost(extracted.video.uri)) {
         try {
           const mediaResp = await fetch(extracted.video.uri, {
             headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY || '' },
@@ -721,7 +721,7 @@ async function startServer() {
   // 7. Real Server-Side Interaction Cancellation
   app.post('/api/interactions/:id/cancel', async (req: Request, res: Response) => {
     const id = req.params.id;
-    if (!id) return res.status(400).json({ error: 'Missing interaction ID' });
+    if (!isSafeInteractionId(id)) return res.status(400).json({ error: 'Invalid interaction ID' });
     try {
       await (ai.interactions as any).cancel(id);
       return res.json({ cancelled: true, id });
@@ -734,7 +734,7 @@ async function startServer() {
   // 8. Google Flow Prompt Bridge — polish prompt into cinematic English director prompt
   app.post('/api/flow/polish', async (req: Request, res: Response) => {
     const { prompt = '', aspectRatio = '16:9', duration = '8s', cameraMove = '' } = req.body || {};
-    if (!prompt.trim()) return res.status(400).json({ error: 'پرامپت خالی است.' });
+    if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'پرامپت خالی یا نامعتبر است.' });
     try {
       const interaction = await (ai.interactions as any).create({
         model: 'gemini-4-hydrogen',
@@ -752,7 +752,7 @@ async function startServer() {
   // 9. Audio Transcription (gemini-3.5-transcribe via v1beta audioAi)
   app.post('/api/transcribe', async (req: Request, res: Response) => {
     const { data, mimeType = 'audio/wav', prompt = 'Transcribe this audio accurately in its spoken language.' } = req.body || {};
-    if (!data) return res.status(400).json({ error: 'فایل صوتی ارسال نشده است.' });
+    if (typeof data !== 'string' || !data) return res.status(400).json({ error: 'فایل صوتی ارسال نشده یا نامعتبر است.' });
     try {
       const interaction = await (audioAi.interactions as any).create({
         model: 'gemini-3.5-transcribe',
@@ -772,7 +772,7 @@ async function startServer() {
   // 10. Auto-Subtitles Generator (timed JSON cues for audio/video)
   app.post('/api/subtitles/generate', async (req: Request, res: Response) => {
     const { data, mimeType = 'audio/mp3', targetLang = 'fa', durationSec = 30 } = req.body || {};
-    if (!data) return res.status(400).json({ error: 'فایل صوتی یا ویدیویی ارسال نشده است.' });
+    if (typeof data !== 'string' || !data) return res.status(400).json({ error: 'فایل صوتی یا ویدیویی ارسال نشده یا نامعتبر است.' });
 
     try {
       const mediaType = String(mimeType).startsWith('video/') ? 'video' : 'audio';
@@ -884,8 +884,8 @@ async function startServer() {
         });
       }
 
-      if (!text.trim()) {
-        return res.status(400).json({ error: 'متن برای تبدیل به گفتار خالی است.' });
+      if (typeof text !== 'string' || !text.trim()) {
+        return res.status(400).json({ error: 'متن برای تبدیل به گفتار خالی یا نامعتبر است.' });
       }
 
       const interaction = await (audioAi.interactions as any).create({
@@ -994,7 +994,10 @@ async function startServer() {
       }
 
       // OpenAI-compatible provider sync (Hoosha, AvalAI, GapGPT, MetisAI, OpenAI, OpenRouter)
-      const trimmedKey = String(providerApiKey || '').trim();
+      if (providerApiKey !== undefined && providerApiKey !== null && typeof providerApiKey !== 'string') {
+        return res.status(400).json({ error: 'فرمت کلید API نامعتبر است.' });
+      }
+      const trimmedKey = typeof providerApiKey === 'string' ? providerApiKey.trim() : '';
       if (!trimmedKey) {
         return res.json({
           ok: true,
@@ -1018,8 +1021,12 @@ async function startServer() {
         Authorization: `Bearer ${trimmedKey}`,
       };
 
-      const cleanBase = String(baseUrl).replace(/\/+$/, '');
-      const modelsUrl = modelsPath.startsWith('http') ? modelsPath : `${cleanBase}${modelsPath}`;
+      const cleanBase = String(baseUrl).trim().replace(/\/+$/, '');
+      const rawModelsPath = typeof modelsPath === 'string' ? modelsPath.trim() : '/models';
+      const modelsUrl = rawModelsPath.startsWith('http') ? rawModelsPath : `${cleanBase}${rawModelsPath}`;
+      if (!isSafeExternalUrl(modelsUrl)) {
+        return res.status(400).json({ error: 'آدرس مسیر مدل‌ها معتبر نیست.' });
+      }
       const pricing: Array<{ id: string; category: string; pricingNote: string; tier: string }> = [];
 
       const mr = await fetch(modelsUrl, { headers });
@@ -1087,30 +1094,32 @@ async function startServer() {
 
   const server = http.createServer(app);
 
-  // Mount Vite middleware in dev or static dist in production
-  if (!IS_PROD) {
-    const { createServer: createViteServer } = await import('vite');
-    const hmrDisabled = process.env.DISABLE_HMR === 'true';
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: hmrDisabled ? false : { server },
-        ws: hmrDisabled ? false : undefined,
-      },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      const indexFile = path.join(distPath, 'index.html');
-      if (fs.existsSync(indexFile)) {
-        res.sendFile(indexFile);
-      } else {
-        res.status(404).send('Build output not found.');
-      }
-    });
+  // Mount Vite middleware in dev or static dist in production (skip in API-only test harness)
+  if (options.enableVite !== false) {
+    if (!IS_PROD) {
+      const { createServer: createViteServer } = await import('vite');
+      const hmrDisabled = process.env.DISABLE_HMR === 'true';
+      const vite = await createViteServer({
+        server: {
+          middlewareMode: true,
+          hmr: hmrDisabled ? false : { server },
+          ws: hmrDisabled ? false : undefined,
+        },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distPath = path.resolve(__dirname, 'dist');
+      app.use(express.static(distPath));
+      app.get('*', (_req, res) => {
+        const indexFile = path.join(distPath, 'index.html');
+        if (fs.existsSync(indexFile)) {
+          res.sendFile(indexFile);
+        } else {
+          res.status(404).send('Build output not found.');
+        }
+      });
+    }
   }
 
   // ============================================================
@@ -1257,12 +1266,19 @@ async function startServer() {
     });
   });
 
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Negar Studio server running on http://localhost:${PORT}`);
-  });
+  return { app, server, wss };
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start Negar Studio server:', err);
-  process.exit(1);
-});
+const isMainEntry = Boolean(process.argv[1] && path.resolve(process.argv[1]) === __filename);
+if (isMainEntry) {
+  createStudioServer({ enableVite: true })
+    .then(({ server }) => {
+      server.listen(PORT, '0.0.0.0', () => {
+        console.log(`Negar Studio server running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start Negar Studio server:', err);
+      process.exit(1);
+    });
+}

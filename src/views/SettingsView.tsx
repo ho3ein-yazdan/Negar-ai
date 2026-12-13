@@ -13,6 +13,7 @@ import {
   Check,
   ExternalLink,
 } from 'lucide-react';
+import { sanitizeHref } from '../services/urlSafety';
 import {
   FontId,
   Lang,
@@ -278,16 +279,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
               {lang === 'fa' ? `تنظیمات اتصال: ${activeProvider.nameFa}` : `Connection: ${activeProvider.nameEn}`}
             </div>
-            <a
-              href={activeProvider.studioUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold underline"
-              style={{ color: 'var(--accent-2)' }}
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              {lang === 'fa' ? 'پنل رسمی ارائه‌دهنده' : 'Provider Portal'}
-            </a>
+            {sanitizeHref(activeProvider.studioUrl) && (
+              <a
+                href={sanitizeHref(activeProvider.studioUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-bold underline"
+                style={{ color: 'var(--accent-2)' }}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                {lang === 'fa' ? 'پنل رسمی ارائه‌دهنده' : 'Provider Portal'}
+              </a>
+            )}
           </div>
 
           {activeProvider.protocol === 'gemini' ? (

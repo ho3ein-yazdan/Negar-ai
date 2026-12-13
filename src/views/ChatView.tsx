@@ -21,6 +21,7 @@ import {
   Brain,
   ExternalLink,
 } from 'lucide-react';
+import { sanitizeHref } from '../services/urlSafety';
 import {
   ChatAttachment,
   ChatMessage,
@@ -851,19 +852,23 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                         {msg.citations && msg.citations.length > 0 && (
                           <div className="mt-3 pt-2 border-t flex flex-wrap gap-2" style={{ borderColor: 'var(--border)' }}>
-                            {msg.citations.slice(0, 6).map((c, idx) => (
-                              <a
-                                key={idx}
-                                href={c.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold underline"
-                                style={{ color: 'var(--accent-2)' }}
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                                <span>{c.title || c.url}</span>
-                              </a>
-                            ))}
+                            {msg.citations.slice(0, 6).map((c, idx) => {
+                              const safeUrl = sanitizeHref(c.url);
+                              if (!safeUrl) return null;
+                              return (
+                                <a
+                                  key={idx}
+                                  href={safeUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold underline"
+                                  style={{ color: 'var(--accent-2)' }}
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>{c.title || safeUrl}</span>
+                                </a>
+                              );
+                            })}
                           </div>
                         )}
 

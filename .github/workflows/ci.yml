@@ -7,7 +7,7 @@ on:
     branches: [main, master]
 
 jobs:
-  build-and-typecheck:
+  build-test-and-security:
     runs-on: ubuntu-latest
 
     strategy:
@@ -30,5 +30,33 @@ jobs:
       - name: Run TypeScript type check
         run: npm run lint
 
+      - name: Run API & security tests
+        run: npm test
+
       - name: Run production Vite build
         run: npm run build
+
+  dependency-and-secret-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun for lockfile audit
+        uses: oven-sh/setup-bun@v2
+
+      - name: Audit dependencies against bun.lock
+        run: |
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then
+            bun audit
+          elif [ -f package-lock.json ]; then
+            npm audit --audit-level=high
+          fi
+
+      - name: Scan source files for hardcoded API keys
+        run: |
+          if grep -rnIE 'AIza[0-9A-Za-z_-]{15,}|ghp_[0-9A-Za-z]{15,}|sk-[0-9A-Za-z_-]{10,}' src/ server.ts tests/; then
+            echo "Potential hardcoded credential detected!"
+            exit 1
+          fi
