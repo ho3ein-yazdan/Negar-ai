@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
         node-version: [20, 22]
 
@@ -22,19 +23,29 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Install dependencies
-        run: npm install
+        run: bun install --frozen-lockfile
 
       - name: Run TypeScript type check
-        run: npm run lint
+        run: bun run lint
 
       - name: Run API & security tests
-        run: npm test
+        run: bun run test
 
       - name: Run production Vite build
-        run: npm run build
+        run: bun run build
 
   dependency-and-secret-audit:
     runs-on: ubuntu-latest
@@ -47,12 +58,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Audit dependencies against bun.lock
-        run: |
-          if [ -f bun.lock ] || [ -f bun.lockb ]; then
-            bun audit
-          elif [ -f package-lock.json ]; then
-            npm audit --audit-level=high
-          fi
+        run: bun audit
 
       - name: Scan source files for hardcoded API keys
         run: |

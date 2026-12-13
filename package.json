@@ -1,7 +1,7 @@
 {
   "name": "negar-ai-studio",
   "private": false,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Negar AI Studio — Bilingual (Persian RTL / English LTR) multimodal creative suite powered by the Gemini Interactions API, Live Audio, Image & Video Studio, and Express.",
   "license": "MIT",
   "type": "module",
@@ -18,7 +18,7 @@
     "live-api"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.19.0"
   },
   "scripts": {
     "dev": "tsx server.ts",

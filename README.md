@@ -4,10 +4,10 @@
 
 A modular, open-source, bilingual (**Persian RTL** & **English LTR**) multimodal creative studio built with **React 19**, **TypeScript**, **Tailwind CSS v4**, **Express**, and the official **`@google/genai`** SDK (**Gemini Interactions API**, **Live API v1beta**, and **Expressive TTS / Transcribe**).
 
-[![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-d4af37.svg)](./CHANGELOG.md)
+[![Release v1.0.1](https://img.shields.io/badge/Release-v1.0.1-d4af37.svg)](./CHANGELOG.md)
 [![CI](https://github.com/your-username/negar-ai-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/negar-ai-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af37.svg)](./LICENSE)
-[![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-3c873a.svg)](https://nodejs.org/)
+[![Node.js >=20.19](https://img.shields.io/badge/Node.js-%3E%3D20.19-3c873a.svg)](https://nodejs.org/)
 
 > **Zero Default Keys & Zero Pre-Filled Credits**: This repository contains **zero hardcoded or default API keys**. Your `GEMINI_API_KEY` stays strictly on your Node/Express server via `.env`. Until an active API key is verified, the credits indicator and dashboard show **Not Connected** with zero pre-seeded quotas, and automatically query live provider balance/models as soon as a valid key is configured. Chats, media projects, subtitles, and AI memory stay locally in your browser using **IndexedDB** + `localStorage`.
 
@@ -67,8 +67,8 @@ A modular, open-source, bilingual (**Persian RTL** & **English LTR**) multimodal
 ## Installation & Quick Start
 
 ### Prerequisites
-- **Node.js `>= 20`** (`22+` recommended for production runs)
-- **npm** (or **Bun**)
+- **Node.js `>= 20.19`** (`22+` recommended for production runs)
+- **Bun** (recommended, matches `bun.lock` used in CI) or **npm**
 - A **Google Gemini API key** from Google AI Studio (optional if you only use **Flux Free** image generation or third-party OpenAI-compatible gateways)
 
 ### 1. Clone & Install
@@ -76,7 +76,7 @@ A modular, open-source, bilingual (**Persian RTL** & **English LTR**) multimodal
 ```bash
 git clone https://github.com/your-username/negar-ai-studio.git
 cd negar-ai-studio
-npm install
+bun install --frozen-lockfile   # or: npm install
 ```
 
 ### 2. Configure `.env` (Server-Only Secrets)
@@ -150,7 +150,7 @@ Negar AI Studio includes automated verification across every commit and pull req
   - **Input & route parameter validation** rejecting malformed `:id` params, NoSQL-style object payloads, and unsafe `javascript:`/`data:` link schemes.
   - **Zero secret leaks** in `/api/health` and source files (`src/`).
 - **CI & Dependency Auditing**:
-  - `.github/workflows/ci.yml` runs `npm run lint`, `npm test`, `npm run build` on Node.js `20` & `22`, plus `bun audit` and source secret scanning.
+  - `.github/workflows/ci.yml` installs deterministically from `bun.lock` (`bun install --frozen-lockfile`), runs `bun run lint`, `bun run test`, and `bun run build` across Node.js `20` & `22` (`fail-fast: false`), plus `bun audit` and source secret scanning.
   - `.github/dependabot.yml` checks npm and GitHub Actions dependencies weekly.
   - `.github/workflows/release.yml` validates and publishes official tagged releases (`v*.*.*`).
 
@@ -196,7 +196,7 @@ negar-ai-studio/
 
 ## Releases, Maintenance & Community
 
-- **Current Release**: **[`v1.0.0`](./CHANGELOG.md)** — Official open-source release. See [CHANGELOG.md](./CHANGELOG.md) for transparent version history.
+- **Current Release**: **[`v1.0.1`](./CHANGELOG.md)** — Official open-source release. See [CHANGELOG.md](./CHANGELOG.md) for transparent version history.
 - **Contribute**: Bug reports, translations, new themes, and Pull Requests are welcome! Check [CONTRIBUTING.md](./CONTRIBUTING.md) and use our [Issue Templates](./.github/ISSUE_TEMPLATE) or [Pull Request Checklist](./.github/pull_request_template.md).
 - **Security Reports**: Never disclose secrets or vulnerabilities publicly—follow [SECURITY.md](./SECURITY.md).
 

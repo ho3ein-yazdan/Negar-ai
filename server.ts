@@ -19,7 +19,7 @@ class BadRequestError extends Error {
 }
 
 // Module-scope Gemini SDK clients
-const commonHeaders = { 'User-Agent': 'negar-ai-studio/1.0.0' };
+const commonHeaders = { 'User-Agent': 'negar-ai-studio/1.0.1' };
 
 function createAiClient(baseUrl?: unknown) {
   const apiKey = process.env.GEMINI_API_KEY || '';

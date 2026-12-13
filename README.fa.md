@@ -4,10 +4,10 @@
 
 یک استودیوی خلاقانه و چندرسانه‌ایِ متن‌باز، ماژولار و دوزبانه (**فارسی راست‌به‌چپ RTL** و **انگلیسی چپ‌به‌راست LTR**) ساخته‌شده با **React 19**، **TypeScript**، **Tailwind CSS v4**، **Express** و کیت رسمی **`@google/genai`** (**Gemini Interactions API**، **Live API v1beta** و **Expressive TTS / Transcribe**).
 
-[![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-d4af37.svg)](./CHANGELOG.md)
+[![Release v1.0.1](https://img.shields.io/badge/Release-v1.0.1-d4af37.svg)](./CHANGELOG.md)
 [![CI](https://github.com/your-username/negar-ai-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/negar-ai-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af37.svg)](./LICENSE)
-[![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-3c873a.svg)](https://nodejs.org/)
+[![Node.js >=20.19](https://img.shields.io/badge/Node.js-%3E%3D20.19-3c873a.svg)](https://nodejs.org/)
 
 > **بدون کلید پیش‌فرض و بدون کردیت ساختگی**: در این مخزن **هیچ کلید API از پیش تعریف‌شده یا سخت‌کدشده‌ای وجود ندارد**. کلید `GEMINI_API_KEY` فقط در فایل `.env` سمت سرور نگهداری می‌شود. تا زمانی که هیچ کلید فعالی تأیید نشده باشد، وضعیت نوار بالا و بخش اعتبار **«متصل نیست»** نمایش داده می‌شود و پس از اتصال یا وارد کردن کلید معتبر، وضعیت و موجودی/کردیت به‌صورت زنده استعلام گرفته می‌شود. گفتگوها، پروژه‌ها، فایل‌های رسانه‌ای، زیرنویس‌ها و حافظه هوش مصنوعی به‌شکل آفلاین‌محور در مرورگر (**IndexedDB** + `localStorage`) ذخیره می‌شوند.
 
@@ -65,8 +65,8 @@
 ## راهنمای کامل نصب و راه‌اندازی (Installation)
 
 ### پیش‌نیازها
-- **Node.js نسخه `>= 20`** (نسخه `22+` برای اجرای مستقیم در حالت تولید پیشنهاد می‌شود)
-- **npm** (یا **Bun**)
+- **Node.js نسخه `>= 20.19`** (نسخه `22+` برای اجرای مستقیم در حالت تولید پیشنهاد می‌شود)
+- **Bun** (پیشنهادی، هماهنگ با `bun.lock` در CI) یا **npm**
 - یک کلید **Google Gemini API** از Google AI Studio (اگر فقط قصد استفاده از مدل رایگان **Flux Free** یا درگاه‌های شخص ثالث را دارید، اختیاری است)
 
 ### ۱. دریافت مخزن و نصب وابستگی‌ها
@@ -74,7 +74,7 @@
 ```bash
 git clone https://github.com/your-username/negar-ai-studio.git
 cd negar-ai-studio
-npm install
+bun install --frozen-lockfile   # یا: npm install
 ```
 
 ### ۲. تنظیم متغیرهای محیطی (`.env`)
@@ -145,7 +145,7 @@ NODE_ENV=production npx tsx server.ts
   - عدم وجود کلید پیش‌فرض و نمایش قطعی وضعیت **«متصل نیست»** هنگام نبود کلید.
   - اعتبارسنجی شناسه تعامل‌ها و ورودی‌های غیرمجاز (رد با کد `400`) و اسکن عدم وجود کلید سخت‌کدشده در `src/`.
 - **یکپارچه‌سازی مداوم (CI) و بررسی وابستگی‌ها**:
-  - ورک‌فلوی `.github/workflows/ci.yml` در هر Push و PR تست‌های `lint`، `test`، `build` را روی Node `20` و `22` اجرا کرده و با `bun audit` + اسکن کلید، امنیت مخزن را بررسی می‌کند.
+  - ورک‌فلوی `.github/workflows/ci.yml` وابستگی‌ها را مستقیماً از `bun.lock` نصب کرده (`bun install --frozen-lockfile`) و در هر Push و PR تست‌های `lint`، `test`، `build` را روی Node `20` و `22` (`fail-fast: false`) اجرا و با `bun audit` + اسکن کلید، امنیت مخزن را بررسی می‌کند.
   - `.github/dependabot.yml` به‌صورت هفتگی به‌روزرسانی‌های امنیتی وابستگی‌ها را کنترل می‌کند.
   - `.github/workflows/release.yml` هنگام انتشار تگ‌های `v*.*.*` نسخه رسمی GitHub Release را با بررسی کامل تست‌ها و بسته‌بندی فایل‌ها می‌سازد.
 
@@ -191,7 +191,7 @@ negar-ai-studio/
 
 ## نسخه‌ها، مشارکت و جذب جامعه توسعه‌دهندگان
 
-- **نسخه رسمی فعلی**: **[`v1.0.0`](./CHANGELOG.md)** — تاریخچه کامل تغییرات و راهنمای انتشار تگ‌های بعدی در [`CHANGELOG.md`](./CHANGELOG.md) ثبت شده است.
+- **نسخه رسمی فعلی**: **[`v1.0.1`](./CHANGELOG.md)** — تاریخچه کامل تغییرات و راهنمای انتشار تگ‌های بعدی در [`CHANGELOG.md`](./CHANGELOG.md) ثبت شده است.
 - **مشارکت در توسعه**: از ثبت **Issue** (گزارش باگ یا پیشنهاد قابلیت جدید) و ارسال **Pull Request** استقبال می‌کنیم! برای شروع [راهنمای مشارکت](./CONTRIBUTING.md) را مطالعه کنید.
 - **گزارش موارد امنیتی**: طبق [سیاست امنیتی](./SECURITY.md)، موارد امنیتی را به‌جای Issue عمومی، از بخش خصوصی GitHub Security Advisories ارسال کنید.
 

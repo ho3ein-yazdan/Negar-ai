@@ -6,6 +6,18 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 
 ---
 
+## [v1.0.1] — 2026-12-13
+
+### Fixed
+- **GitHub Actions CI & Release Caching**: Replaced `actions/setup-node` `cache: 'npm'` (which failed immediately in 5 seconds because the repository uses `bun.lock` rather than `package-lock.json`) with `oven-sh/setup-bun` (`bun install --frozen-lockfile` + `~/.bun/install/cache` keyed on `bun.lock`).
+- **Independent Matrix Runs**: Set `strategy.fail-fast: false` across Node.js `20` and `22` CI jobs so build/test results report independently.
+- **Node Engine Alignment**: Updated `engines.node` in `package.json` to `>=20.19.0` to match Vite 8 runtime requirements.
+
+### Chore
+- Removed temporary uploaded screenshot file from `public/` for a clean source release tarball.
+
+---
+
 ## [v1.0.0] — 2026-12-13 (Official Public Release)
 
 ### Added
@@ -32,6 +44,6 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 Maintainers can cut future official GitHub Releases automatically via `.github/workflows/release.yml`:
 
 ```bash
-git tag -a v1.0.0 -m "Negar AI Studio v1.0.0"
-git push origin v1.0.0
+git tag -a v1.0.1 -m "Negar AI Studio v1.0.1"
+git push origin v1.0.1
 ```
