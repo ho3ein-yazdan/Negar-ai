@@ -1,12 +1,12 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
-import { GoogleGenAI, Modality, ThinkingLevel, Type, LiveServerMessage } from '@google/genai';
-import { isSafeExternalUrl, isGoogleMediaHost, isSafeInteractionId } from './src/services/urlSafety';
+import { GoogleGenAI, Modality, ThinkingLevel, Type, type LiveServerMessage } from '@google/genai';
+import { isSafeExternalUrl, isGoogleMediaHost, isSafeInteractionId } from './src/services/urlSafety.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,22 +38,28 @@ function createAiClient(baseUrl?: unknown) {
   return new GoogleGenAI({ apiKey, httpOptions });
 }
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || '',
-  httpOptions: { headers: commonHeaders },
-});
+function getAi() {
+  return new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY || '',
+    httpOptions: { headers: commonHeaders },
+  });
+}
 
-const audioAi = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || '',
-  apiVersion: 'v1beta',
-  httpOptions: { headers: commonHeaders },
-});
+function getAudioAi() {
+  return new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY || '',
+    apiVersion: 'v1beta',
+    httpOptions: { headers: commonHeaders },
+  });
+}
 
-const liveAi = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || '',
-  apiVersion: 'v1beta',
-  httpOptions: { headers: commonHeaders },
-});
+function getLiveAi() {
+  return new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY || '',
+    apiVersion: 'v1beta',
+    httpOptions: { headers: commonHeaders },
+  });
+}
 
 // Helper: normalize Gemini API errors into readable Persian + English guidance
 function formatServerError(err: unknown): { status: number; message: string } {
@@ -429,7 +435,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
           ? `Generate 4 ultra-short, funny, playful workshop quips (max 12 words each) from a cheerful humanoid robot currently crafting a ${kind} for the prompt: "${String(prompt).slice(0, 160)}". Return JSON array of strings.`
           : `۴ جمله خیلی کوتاه، بامزه و صمیمی فارسی (حداکثر ۱۳ کلمه هر کدام) از زبان یک ربات کارگاهی شوخ بنویس که الان مشغول ساخت ${kind === 'video' ? 'ویدیو' : kind === 'subtitle' ? 'زیرنویس' : 'تصویر'} برای این موضوع است: «${String(prompt).slice(0, 160)}». خروجی فقط آرایه JSON از رشته‌ها باشد.`;
 
-      const interaction = await (ai.interactions as any).create({
+      const interaction = await (getAi().interactions as any).create({
         model: 'gemini-3.1-flash-lite',
         input: instruction,
         store: false,
@@ -492,7 +498,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
         let fluxPrompt = prompt.trim();
         if (/[\u0600-\u06FF]/.test(fluxPrompt) && process.env.GEMINI_API_KEY) {
           try {
-            const tr = await (ai.interactions as any).create({
+            const tr = await (getAi().interactions as any).create({
               model: 'gemini-3.1-flash-lite',
               input: `Translate this image generation prompt into vivid, concise English photography/art direction. Output ONLY the English prompt:\n${fluxPrompt}`,
               store: false,
@@ -689,7 +695,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
     const id = req.params.id;
     if (!isSafeInteractionId(id)) return res.status(400).json({ error: 'Invalid interaction ID' });
     try {
-      const interaction = await (ai.interactions as any).get(id);
+      const interaction = await (getAi().interactions as any).get(id);
       const extracted = extractInteractionOutput(interaction);
 
       // If video returned as Google File URI, fetch binary server-side with GEMINI_API_KEY
@@ -723,7 +729,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
     const id = req.params.id;
     if (!isSafeInteractionId(id)) return res.status(400).json({ error: 'Invalid interaction ID' });
     try {
-      await (ai.interactions as any).cancel(id);
+      await (getAi().interactions as any).cancel(id);
       return res.json({ cancelled: true, id });
     } catch (err) {
       const formatted = formatServerError(err);
@@ -736,7 +742,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
     const { prompt = '', aspectRatio = '16:9', duration = '8s', cameraMove = '' } = req.body || {};
     if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'پرامپت خالی یا نامعتبر است.' });
     try {
-      const interaction = await (ai.interactions as any).create({
+      const interaction = await (getAi().interactions as any).create({
         model: 'gemini-4-hydrogen',
         input: `Rewrite the following video idea into a single, richly detailed cinematic English prompt ready to paste into Google Flow (Veo / Omni). Include lighting, lens, motion pacing, and atmosphere. Aspect ratio: ${aspectRatio}, Duration: ${duration}${cameraMove && cameraMove !== 'none' ? `, Camera: ${cameraMove}` : ''}. Output ONLY the final polished prompt with no intro or quotes.\n\nIdea:\n${prompt}`,
         store: false,
@@ -754,7 +760,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
     const { data, mimeType = 'audio/wav', prompt = 'Transcribe this audio accurately in its spoken language.' } = req.body || {};
     if (typeof data !== 'string' || !data) return res.status(400).json({ error: 'فایل صوتی ارسال نشده یا نامعتبر است.' });
     try {
-      const interaction = await (audioAi.interactions as any).create({
+      const interaction = await (getAudioAi().interactions as any).create({
         model: 'gemini-3.5-transcribe',
         input: [
           { type: 'audio', data, mime_type: mimeType },
@@ -779,7 +785,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
       const langLabel = targetLang === 'en' ? 'English' : 'fluent natural Persian (فارسی)';
 
       // First try direct structured timed subtitle extraction with gemini-4-hydrogen
-      const interaction = await (ai.interactions as any).create({
+      const interaction = await (getAi().interactions as any).create({
         model: 'gemini-4-hydrogen',
         input: [
           { type: mediaType, data, mime_type: mimeType },
@@ -864,7 +870,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
           voice: spVoice,
         }));
 
-        const interaction = await (audioAi.interactions as any).create({
+        const interaction = await (getAudioAi().interactions as any).create({
           model: 'gemini-3.8-flash-tts',
           input: inputBlocks,
           response_format: { type: 'audio' },
@@ -888,7 +894,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
         return res.status(400).json({ error: 'متن برای تبدیل به گفتار خالی یا نامعتبر است.' });
       }
 
-      const interaction = await (audioAi.interactions as any).create({
+      const interaction = await (getAudioAi().interactions as any).create({
         model: 'gemini-3.8-flash-lite-tts',
         input: [
           {
@@ -1196,7 +1202,7 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
         else if (thinkingParam === 'high') config.thinkingConfig = { thinkingLevel: ThinkingLevel.HIGH };
       }
 
-      session = await liveAi.live.connect({
+      session = await getLiveAi().live.connect({
         model,
         config,
         callbacks: {
@@ -1269,7 +1275,14 @@ export async function createStudioServer(options: { enableVite?: boolean } = {})
   return { app, server, wss };
 }
 
-const isMainEntry = Boolean(process.argv[1] && path.resolve(process.argv[1]) === __filename);
+const isMainEntry = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(__filename);
+  } catch {
+    return path.resolve(process.argv[1]) === __filename;
+  }
+})();
 if (isMainEntry) {
   createStudioServer({ enableVite: true })
     .then(({ server }) => {
